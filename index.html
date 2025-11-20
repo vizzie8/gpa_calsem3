@@ -5,10 +5,10 @@
 <title>SGPA Calculator – Detailed</title>
 <style>
   body {
-    background: #fdf6e3; /* Soft beige background */
+    background: #fdf6e3;
     font-family: 'Lora', serif;
     padding: 20px;
-    color: #5c4033; /* Dark brown text */
+    color: #5c4033;
   }
 
   h1 {
@@ -31,12 +31,12 @@
     padding: 12px 10px;
     text-align: center;
     border-bottom: 1px solid #d8c3a5;
-    background: #f5f0e6; /* Single beige color */
+    background: #f5f0e6;
     color: #5c4033;
   }
 
   thead th {
-    background: #d8c3a5; /* Slightly darker beige for header */
+    background: #d8c3a5;
     font-size: 1rem;
     font-weight: 700;
     color: #3e2f2f;
@@ -48,7 +48,6 @@
     text-align: center;
     border-radius: 6px;
     border: 1px solid #c9b89c;
-    font-family: 'Lora', serif;
     background: #faf4e6;
     color: #5c4033;
   }
@@ -90,17 +89,22 @@
     color: #5c4033;
     box-shadow: 0 4px 12px rgba(92, 64, 51, 0.1);
   }
-
-  #result table th, #result table td {
-    color: #3e2f2f;
-    border: none;
-  }
 </style>
+
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;700&display=swap" rel="stylesheet">
 </head>
 <body>
 
 <h1>SGPA Calculator – Detailed</h1>
+
+<!-- 🔥 Branch Selector Added -->
+<div style="text-align:center; margin-bottom:20px;">
+  <label style="font-weight:700;">Select Branch: </label>
+  <select id="branchSelect" style="padding:8px; border-radius:8px; font-family:'Lora';">
+    <option value="CE">Computer Engineering (CE)</option>
+    <option value="IT">Information Technology (IT)</option>
+  </select>
+</div>
 
 <form id="gpaForm">
 <table>
@@ -122,7 +126,8 @@
 <div id="result"></div>
 
 <script>
-const subjects = [
+/* ---------------- CE SUBJECTS (original) ---------------- */
+const CE_SUBJECTS = [
   { name: "DSA", credits: 3, theory: true, endMax: 60, inMax: 20, cieMax: 20, labMax: 0 },
   { name: "COA", credits: 3, theory: true, endMax: 60, inMax: 20, cieMax: 20, labMax: 0 },
   { name: "DM",  credits: 3, theory: true, endMax: 60, inMax: 20, cieMax: 20, labMax: 0 },
@@ -139,6 +144,28 @@ const subjects = [
   { name: "PDCR", credits: 1, theory: false, endMax: 0, inMax: 0, cieMax: 0, labMax: 25 }
 ];
 
+/* ---------------- IT SUBJECTS (from your table) ---------------- */
+const IT_SUBJECTS = [
+  { name: "DSA", credits: 3, theory: true, endMax: 60, inMax: 20, cieMax: 20, labMax: 0 },
+  { name: "CNT", credits: 3, theory: true, endMax: 60, inMax: 20, cieMax: 20, labMax: 0 },
+
+  { name: "DSAL", credits: 2, theory: false, endMax: 0, inMax: 0, cieMax: 0, labMax: 75 },
+  { name: "CNTL", credits: 2, theory: false, endMax: 0, inMax: 0, cieMax: 0, labMax: 75 },
+
+  { name: "MDM-1", credits: 2, theory: true, endMax: 60, inMax: 20, cieMax: 20, labMax: 0 },
+  { name: "MDM-1#", credits: 1, theory: false, endMax: 0, inMax: 0, cieMax: 25, labMax: 0 },
+
+  { name: "FLS", credits: 2, theory: false, endMax: 0, inMax: 0, cieMax: 50, labMax: 0 },
+  { name: "ESDL", credits: 1, theory: false, endMax: 0, inMax: 0, cieMax: 50, labMax: 0 },
+  { name: "PDCR", credits: 1, theory: false, endMax: 0, inMax: 0, cieMax: 25, labMax: 0 },
+  { name: "ESDM", credits: 2, theory: true, endMax: 60, inMax: 20, cieMax: 20, labMax: 0 },
+  { name: "UHV", credits: 2, theory: false, endMax: 0, inMax: 0, cieMax: 25, labMax: 0 },
+  { name: "CEP", credits: 1, theory: false, endMax: 0, inMax: 0, cieMax: 0, labMax: 25 }
+];
+
+let subjects = CE_SUBJECTS;
+
+/* ----------- Build Table Dynamically ----------- */
 function buildTable() {
   const body = document.getElementById("tableBody");
   body.innerHTML = "";
@@ -155,9 +182,16 @@ function buildTable() {
     body.appendChild(tr);
   });
 }
-
 buildTable();
 
+/* -------- Branch Change Handler -------- */
+document.getElementById("branchSelect").addEventListener("change", () => {
+  const branch = document.getElementById("branchSelect").value;
+  subjects = branch === "IT" ? IT_SUBJECTS : CE_SUBJECTS;
+  buildTable();
+});
+
+/* ----------- Grade Point Functions ----------- */
 function gpTheory(total) {
   if(total>=91) return 10;
   if(total>=81) return 9;
@@ -194,6 +228,7 @@ function gpLab(marks, max) {
   return 0;
 }
 
+/* ------------------- SGPA Calculation ------------------- */
 document.getElementById("gpaForm").addEventListener("submit", e=>{
   e.preventDefault();
 
@@ -218,7 +253,6 @@ document.getElementById("gpaForm").addEventListener("submit", e=>{
       gp=gpLab(lab,s.labMax);
       calcDetail=`Lab/Oral marks=${lab} max=${s.labMax}`;
     } else {
-      // CIE-only subjects → scale to 100
       const percent = (cie / s.cieMax) * 100;
       gp = gpTheory(percent);
       calcDetail=`CIE marks=${cie} / ${s.cieMax} => ${percent.toFixed(2)}%`;
