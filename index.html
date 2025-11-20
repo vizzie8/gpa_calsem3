@@ -89,6 +89,20 @@
     color: #5c4033;
     box-shadow: 0 4px 12px rgba(92, 64, 51, 0.1);
   }
+
+  /* Small responsive tweak */
+  @media (max-width: 700px) {
+    input { width: 60px; }
+    table { font-size: 14px; }
+  }
+
+  .branch-wrap {
+    text-align:center; margin-bottom:20px;
+  }
+  .branch-select {
+    padding:8px; border-radius:8px; font-family:'Lora'; font-weight:700;
+    border: 1px solid #c9b89c; background: #faf4e6; color: #5c4033;
+  }
 </style>
 
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;700&display=swap" rel="stylesheet">
@@ -97,12 +111,13 @@
 
 <h1>SGPA Calculator – Detailed</h1>
 
-<!-- 🔥 Branch Selector Added -->
-<div style="text-align:center; margin-bottom:20px;">
+<!-- Branch Selector -->
+<div class="branch-wrap">
   <label style="font-weight:700;">Select Branch: </label>
-  <select id="branchSelect" style="padding:8px; border-radius:8px; font-family:'Lora';">
+  <select id="branchSelect" class="branch-select">
     <option value="CE">Computer Engineering (CE)</option>
     <option value="IT">Information Technology (IT)</option>
+    <option value="AIDS">Artificial Intelligence & Data Science (AIDS)</option>
   </select>
 </div>
 
@@ -144,7 +159,7 @@ const CE_SUBJECTS = [
   { name: "PDCR", credits: 1, theory: false, endMax: 0, inMax: 0, cieMax: 0, labMax: 25 }
 ];
 
-/* ---------------- IT SUBJECTS (from your table) ---------------- */
+/* ---------------- IT SUBJECTS ---------------- */
 const IT_SUBJECTS = [
   { name: "DSA", credits: 3, theory: true, endMax: 60, inMax: 20, cieMax: 20, labMax: 0 },
   { name: "CNT", credits: 3, theory: true, endMax: 60, inMax: 20, cieMax: 20, labMax: 0 },
@@ -163,6 +178,26 @@ const IT_SUBJECTS = [
   { name: "CEP", credits: 1, theory: false, endMax: 0, inMax: 0, cieMax: 0, labMax: 25 }
 ];
 
+/* ---------------- AIDS SUBJECTS ---------------- */
+const AIDS_SUBJECTS = [
+  { name: "DM", credits: 2, theory: true, endMax: 60, inMax: 20, cieMax: 20, labMax: 0 },
+  { name: "DS", credits: 3, theory: true, endMax: 60, inMax: 20, cieMax: 20, labMax: 0 },
+  { name: "AI", credits: 3, theory: true, endMax: 60, inMax: 20, cieMax: 20, labMax: 0 },
+
+  { name: "DSL", credits: 1, theory: false, endMax: 0, inMax: 0, cieMax: 0, labMax: 50 },   // TW25 + P25
+  { name: "AIDSL", credits: 2, theory: false, endMax: 0, inMax: 0, cieMax: 0, labMax: 100 }, // TW50 + P50
+
+  { name: "MDM-1", credits: 2, theory: true, endMax: 60, inMax: 20, cieMax: 20, labMax: 0 },
+  { name: "MDM-1#", credits: 1, theory: false, endMax: 0, inMax: 0, cieMax: 25, labMax: 0 },
+
+  { name: "FLS", credits: 2, theory: false, endMax: 0, inMax: 0, cieMax: 50, labMax: 0 },
+  { name: "PDCR", credits: 1, theory: false, endMax: 0, inMax: 0, cieMax: 25, labMax: 0 },
+  { name: "MIS", credits: 2, theory: false, endMax: 0, inMax: 0, cieMax: 50, labMax: 0 },
+  { name: "UHV", credits: 2, theory: false, endMax: 0, inMax: 0, cieMax: 25, labMax: 0 },
+  { name: "CEP", credits: 1, theory: false, endMax: 0, inMax: 0, cieMax: 0, labMax: 25 }
+];
+
+/* Default subjects = CE */
 let subjects = CE_SUBJECTS;
 
 /* ----------- Build Table Dynamically ----------- */
@@ -187,12 +222,15 @@ buildTable();
 /* -------- Branch Change Handler -------- */
 document.getElementById("branchSelect").addEventListener("change", () => {
   const branch = document.getElementById("branchSelect").value;
-  subjects = branch === "IT" ? IT_SUBJECTS : CE_SUBJECTS;
+  if (branch === "IT") subjects = IT_SUBJECTS;
+  else if (branch === "AIDS") subjects = AIDS_SUBJECTS;
+  else subjects = CE_SUBJECTS;
   buildTable();
 });
 
 /* ----------- Grade Point Functions ----------- */
 function gpTheory(total) {
+  // total is either raw marks (out of 100) or percent when caller passes percent
   if(total>=91) return 10;
   if(total>=81) return 9;
   if(total>=71) return 8;
@@ -203,10 +241,13 @@ function gpTheory(total) {
 }
 
 function gpLab(marks, max) {
+  if(!max) return 0;
+  // If lab max is 100 or 75, convert to percent and use theory scale
   if(max===100 || max===75){
     const percent = (marks/max)*100;
     return gpTheory(percent);
   }
+  // If lab max is 50 or 25, use custom thresholds (from your original logic)
   if(max===50){
     if(marks>=46) return 10;
     if(marks>=41) return 9;
@@ -232,47 +273,51 @@ function gpLab(marks, max) {
 document.getElementById("gpaForm").addEventListener("submit", e=>{
   e.preventDefault();
 
-  let totalWeighted =0;
-  let totalCredits=0;
+  let totalWeighted = 0;
+  let totalCredits = 0;
   let rowsHTML = "";
 
   subjects.forEach(s=>{
-    const end = +document.querySelector(`[name="${s.name}_end"]`)?.value||0;
-    const ins = +document.querySelector(`[name="${s.name}_in"]`)?.value||0;
-    const cie = +document.querySelector(`[name="${s.name}_cie"]`)?.value||0;
-    const lab = +document.querySelector(`[name="${s.name}_lab"]`)?.value||0;
+    const end = +document.querySelector(`[name="${s.name}_end"]`)?.value || 0;
+    const ins = +document.querySelector(`[name="${s.name}_in"]`)?.value || 0;
+    const cie = +document.querySelector(`[name="${s.name}_cie"]`)?.value || 0;
+    const lab = +document.querySelector(`[name="${s.name}_lab"]`)?.value || 0;
 
-    let gp=0;
-    let calcDetail="";
+    let gp = 0;
+    let calcDetail = "";
 
     if(s.theory){
-      const total = end+ins+cie;
-      gp=gpTheory(total); 
-      calcDetail=`(${end}+${ins}+${cie})=${total}`;
+      // For theory subjects total = end + insem + cie (these fields are already set according to max)
+      const total = end + ins + cie;
+      // Some theory subjects have CIE+ISE+ESE totalling 100; gpTheory expects total out of 100
+      gp = gpTheory(total);
+      calcDetail = `(${end} + ${ins} + ${cie}) = ${total}`;
     } else if(s.labMax){
-      gp=gpLab(lab,s.labMax);
-      calcDetail=`Lab/Oral marks=${lab} max=${s.labMax}`;
+      // labMax is the total marks for lab (like 50 or 100)
+      gp = gpLab(lab, s.labMax);
+      calcDetail = `Lab/Practical marks = ${lab} / ${s.labMax}`;
     } else {
-      const percent = (cie / s.cieMax) * 100;
+      // CIE-only subject (CIE out of cieMax). Scale to percent then map
+      const percent = s.cieMax ? (cie / s.cieMax) * 100 : 0;
       gp = gpTheory(percent);
-      calcDetail=`CIE marks=${cie} / ${s.cieMax} => ${percent.toFixed(2)}%`;
+      calcDetail = `CIE marks = ${cie} / ${s.cieMax} => ${percent.toFixed(2)}%`;
     }
 
-    totalWeighted += gp*s.credits;
+    totalWeighted += gp * s.credits;
     totalCredits += s.credits;
 
-    rowsHTML+=`<tr>
+    rowsHTML += `<tr>
       <td>${s.name}</td>
-      <td>${calcDetail}</td>
+      <td style="text-align:left; padding-left:10px;">${calcDetail}</td>
       <td>Credits: ${s.credits}</td>
       <td>GP: ${gp}</td>
-      <td>GP × Credit: ${gp*s.credits}</td>
+      <td>GP × Credit: ${gp * s.credits}</td>
     </tr>`;
   });
 
-  const sgpa=(totalWeighted/totalCredits).toFixed(2);
+  const sgpa = totalCredits ? (totalWeighted / totalCredits).toFixed(2) : "0.00";
 
-  document.getElementById("result").innerHTML=`
+  document.getElementById("result").innerHTML = `
     <h2>Detailed Calculation</h2>
     <table>
       <thead>
@@ -282,7 +327,7 @@ document.getElementById("gpaForm").addEventListener("submit", e=>{
     </table>
     <h2>Total Weighted Points: ${totalWeighted}</h2>
     <h2>Total Credits: ${totalCredits}</h2>
-    <h2>SGPA: ${sgpa}/10</h2>
+    <h2>SGPA: ${sgpa} / 10</h2>
   `;
 });
 </script>
